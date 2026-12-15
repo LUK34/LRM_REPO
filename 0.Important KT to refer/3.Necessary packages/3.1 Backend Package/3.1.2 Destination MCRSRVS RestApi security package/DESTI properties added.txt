@@ -1,0 +1,83 @@
+#Properties added in the destination rest api endpoint (Spring Boot 4.1.3 / Java 25)
+#Package: kw.kng.security.lrmApiSecurity   Source application: LRM_ITEHS
+
+
+
+################################################################################################################################################
+					# LRM SOURCE API (LRM_ITEHS) - CLIENT IDENTITY
+
+app.name=bds
+
+# Client identity registered on LRM_ITEHS (itehs.security.api.clients.<app>.*)
+kng.lrm.api.app-name=${app.name}
+kng.lrm.api.username=${app.name}
+
+# RAW API CLIENT PASSWORD. NEVER PLACE THE BCRYPT HASH HERE (the hash lives on LRM_ITEHS only).
+# Keep it out of the file in production: set the environment variable LRM_API_PASSWORD.
+kng.lrm.api.password=${LRM_API_PASSWORD:BDS-dev-client-password-change-me}
+
+# Token endpoint on LRM_ITEHS
+kng.lrm.api.auth-url=/api/auth/token
+
+################################################################################################################################################
+
+
+################################################################################################################################################
+					# LRM API GATEWAY - PRIMARY ROUTE
+
+# Value: true, false
+kng.lrm.api.gateway.enabled=true
+
+# DEV API Gateway
+#kng.lrm.api.gateway.url=http://localhost:8888
+kng.lrm.api.gateway.url=http://10.201.49.120:8888/
+
+# Gateway path prefix of LRM_ITEHS (gateway route /itehs/** -> lb://lrm-itehs-4xx-rest-v1).
+# Leave empty to use kng.lrm.api.war instead (behaviour of the earlier MEDAS package).
+kng.lrm.api.gateway.route=itehs
+
+################################################################################################################################################
+
+
+################################################################################################################################################
+					# LRM_ITEHS REST API - SECONDARY / DIRECT FAILOVER ROUTE
+
+# Primary server
+kng.lrm.api.server.prime=http://10.201.49.120:9094
+
+# Fallback servers - priority order
+#kng.lrm.api.server.fallbacks[0]=http://10.201.53.180:9094
+#kng.lrm.api.server.fallbacks[1]=http://10.201.49.53:9094
+
+# Context path on a direct server. LRM_ITEHS is a Spring Boot jar served at the root: leave empty.
+# (For a WAR deployed on Tomcat, put the context name here, e.g. kng_medas.)
+kng.lrm.api.war=
+
+# HTTP timeout settings in milliseconds
+kng.lrm.api.connect-timeout=5000
+kng.lrm.api.read-timeout=15000
+
+################################################################################################################################################
+
+
+################################################################################################################################################
+										# EUREKA CLIENT (unchanged from the earlier template)
+
+spring.application.name=LRM-BDS
+#eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+eureka.client.service-url.defaultZone=http://10.201.49.120:8761/eureka/
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+eureka.instance.prefer-ip-address=true
+
+										# EUREKA / DISCOVERY DEBUGGING
+
+# INFO, DEBUG
+logging.level.com.netflix.discovery=INFO
+logging.level.org.springframework.cloud.netflix.eureka=INFO
+logging.level.org.springframework.cloud.client.serviceregistry=INFO
+
+# LRM API client logging (DEBUG shows the route taken for every call)
+logging.level.kw.kng.security.lrmApiSecurity=INFO
+
+################################################################################################################################################

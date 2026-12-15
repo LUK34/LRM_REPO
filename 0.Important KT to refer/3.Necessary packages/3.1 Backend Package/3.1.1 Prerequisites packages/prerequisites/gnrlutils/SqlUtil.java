@@ -305,3 +305,45 @@ public final class SqlUtil
 	
 	
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Static helper methods for hand-written JDBC repositories (NamedParameterJdbcTemplate):
+ *   loading SQL from files, appending dynamic WHERE conditions, server-side pagination returning a
+ *   Spring Page<T>, and formatting SQL for debugging. "final" class with a private constructor:
+ *   it is never instantiated, call the methods as SqlUtil.method(...).
+ *
+ * MAIN METHODS
+ *   loadQueryFromFile("sql/app/list.sql")   reads a .sql file from src/main/resources as UTF-8 text.
+ *   appendEquals(sql, "STATUS", "status")   appends " AND STATUS = :status ".
+ *   addIfNotNull / addLikeParameter         add a parameter value only when it is present.
+ *   appendPagination(sql, params, pageable, product)
+ *       MySQL / MariaDB:     LIMIT :pageSize OFFSET :offset
+ *       Oracle (and others): OFFSET :offset ROWS FETCH NEXT :pageSize ROWS ONLY
+ *   buildPage(jdbc, sql, countSql, pageable, params, rowMapper)
+ *       detects the database, appends pagination, runs the data query and the COUNT query, and
+ *       returns a PageImpl (content + total elements) ready to send to the frontend.
+ *
+ * TYPICAL REPOSITORY CODE
+ *       StringBuilder sql = new StringBuilder(SqlUtil.loadQueryFromFile("sql/app/list.sql"));
+ *       MapSqlParameterSource params = new MapSqlParameterSource();
+ *       if (SqlUtil.hasValue(status)) { SqlUtil.appendEquals(sql, "STATUS", "status"); params.addValue("status", status); }
+ *       return SqlUtil.buildPage(jdbc, sql, COUNT_SQL, pageable, params, ROW_MAPPER);
+ *
+ * PITFALLS
+ *   - The 3-argument appendPagination(...) assumes ORACLE syntax, which fails on MySQL. Prefer
+ *     buildPage(...) (detects the database) or the 4-argument version with the product name.
+ *   - The SQL passed to buildPage must contain an ORDER BY, otherwise pages can repeat or skip rows.
+ *   - The COUNT query must use the same WHERE conditions (same parameters) as the data query.
+ *   - buildExecutableSql(...) pastes parameter values into the SQL text. Use it ONLY to copy a query
+ *     into a database tool while debugging; never execute its result (SQL injection risk).
+ *   - printSql(...) logs at DEBUG level and deliberately does not log parameter values (they can hold
+ *     personal data). Enable it with logging.level.kw.kng.prerequisites.gnrlutils=DEBUG.
+ *   - Column and table names given to appendEquals are put into the SQL text: pass only constants
+ *     written by developers, never user input.
+ */

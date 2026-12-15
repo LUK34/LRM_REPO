@@ -44,3 +44,31 @@ public class NetworkInfoRest {
 		return ResponseEntity.ok(networkInfoService.getNetworkInterfaces());
 	}
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   REST controller for network diagnostics:
+ *       GET /api/prerequisites/network/host        HostInfoDto (host, OS, Java, user, all adapters)
+ *       GET /api/prerequisites/network/interfaces  List<NetworkInterfaceDto>
+ *
+ * WHEN IT EXISTS
+ *   Only with kng.prerequisites.diagnostics.rest.enabled=true (@ConditionalOnProperty).
+ *
+ * HOW IT WORKS (classic controller -> service layering)
+ *   - @RestController = @Controller + @ResponseBody: return values are written as JSON by Jackson.
+ *   - @RequestMapping on the class sets the common path prefix; @GetMapping on each method adds its part.
+ *   - The controller holds no logic: it delegates to NetworkInfoService (injected through the
+ *     constructor) and wraps the result in ResponseEntity.ok(...) = HTTP 200.
+ *   - The checked exceptions (UnknownHostException, SocketException) are declared with "throws"; if one
+ *     occurs, the global exception handler answers 500 without exposing details.
+ *
+ * SECURITY
+ *   The answers contain IP and MAC addresses and the OS user name: restrict these endpoints to
+ *   administrators in the application's security configuration, and keep them disabled in production
+ *   unless they are needed.
+ */

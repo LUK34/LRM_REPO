@@ -30,3 +30,27 @@ public class Langutils {
 	
 	
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Builds a link to the CURRENT page with a different language, keeping every other query parameter.
+ *       request: /patients?page=2&lang=en      createUrlWithLang(request, "ar")
+ *       result : http://host/patients?page=2&lang=ar
+ *
+ * HOW IT WORKS
+ *   - UriComponentsBuilder (Spring) builds URLs safely instead of string concatenation.
+ *   - All existing parameters except "lang" are copied, then lang is added with the new value.
+ *   - build().encode() percent-encodes special characters (spaces, Arabic letters) so the link is valid.
+ *
+ * SPRING 6 / 7 NOTE
+ *   UriComponentsBuilder.fromHttpUrl(...) was removed in Spring Framework 7; this class correctly
+ *   uses fromUriString(...).
+ *
+ * USED BY
+ *   LangutilService (server-rendered pages only).
+ */

@@ -61,3 +61,23 @@ public class JdbcUtilServiceImpl implements JdbcUtilService
 	
 
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of JdbcUtilService (Spring @Service bean).
+ *
+ * HOW IT WORKS
+ *   - getLong / getInt first read the primitive value, then call rs.wasNull(), which reports whether
+ *     the LAST value read was SQL NULL. wasNull() must be called immediately after the getXxx call.
+ *   - getString trims spaces, useful for CHAR columns that the database pads with blanks.
+ *   - SQLException (checked) is wrapped in a RuntimeException that names the column.
+ *
+ * NOTE
+ *   Trimming changes the value. Do not use getString for passwords, hashes or values where leading or
+ *   trailing spaces are meaningful.
+ */

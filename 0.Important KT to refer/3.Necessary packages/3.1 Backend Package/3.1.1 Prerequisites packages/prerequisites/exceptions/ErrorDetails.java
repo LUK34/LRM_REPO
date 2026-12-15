@@ -39,17 +39,22 @@ Development Steps:
 */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   A simple error body (timestamp, message, details, errorCode) used by older projects that returned
+ *   their own error format. Lombok @Data generates getters, setters, equals, hashCode and toString;
+ *   @AllArgsConstructor generates a constructor taking all four fields in declaration order.
+ *
+ * CURRENT STATUS
+ *   The GlobalExceptionHandler of this package now returns the standard RFC 7807 "ProblemDetail" format
+ *   (type, title, status, detail, instance, timestamp) which Spring supports natively. ErrorDetails is
+ *   no longer used by it and is kept only for older code that still builds it.
+ *
+ * NOTE
+ *   LocalDateTime has no time zone. For values sent to other systems prefer Instant or OffsetDateTime,
+ *   which state the moment unambiguously.
+ */

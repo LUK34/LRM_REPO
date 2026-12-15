@@ -13,3 +13,23 @@ public interface DateUtilService
 	boolean isAfterToday(LocalDate date);
 
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Contract for date helpers: reading DATE / TIMESTAMP columns from a JDBC ResultSet as java.time
+ *   types, formatting dates, and comparing a date with today. Implemented by DateUtilServiceImpl.
+ *
+ * WHY java.time
+ *   java.time.LocalDate / LocalDateTime (Java 8+) are immutable and thread-safe, unlike the old
+ *   java.util.Date / java.sql.Date. Convert to them as early as possible and use only them in your code.
+ *
+ * HOW TO USE (in a JDBC RowMapper)
+ *       LocalDate dob = dates.toLocalDate(rs, "DOB");
+ *       String text   = dates.format(dob, "dd/MM/yyyy");
+ *       boolean late  = dates.isBeforeToday(dueDate);
+ */

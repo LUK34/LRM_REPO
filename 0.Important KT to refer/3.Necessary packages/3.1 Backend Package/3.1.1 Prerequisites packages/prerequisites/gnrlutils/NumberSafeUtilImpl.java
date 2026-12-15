@@ -30,3 +30,24 @@ public class NumberSafeUtilImpl implements NumberSafeUtil
 	}
 
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of NumberSafeUtil (Spring @Service bean).
+ *
+ * HOW IT WORKS
+ *   - defaultIfNull uses the conditional operator:  value != null ? value : def
+ *   - isPositive accepts any Number (Integer, Long, BigDecimal ...) and compares num.longValue() > 0.
+ *
+ * PITFALL
+ *   longValue() drops decimals, so isPositive(new BigDecimal("0.5")) is FALSE (0.5 becomes 0).
+ *   For decimal values compare with BigDecimal.signum() > 0 instead.
+ *
+ * PLAIN JAVA ALTERNATIVE
+ *   java.util.Objects.requireNonNullElse(value, def) does the same as defaultIfNull without a bean.
+ */

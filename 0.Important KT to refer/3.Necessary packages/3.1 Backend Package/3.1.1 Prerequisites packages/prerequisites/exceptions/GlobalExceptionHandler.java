@@ -137,3 +137,48 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return detail;
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   The single place that turns exceptions into HTTP error responses for every REST controller, so
+ *   controllers and services can simply throw and never build error responses themselves. Every error
+ *   uses the standard RFC 7807 "problem details" JSON (Spring's ProblemDetail):
+ *       { "type": "about:blank", "title": "Not Found", "status": 404,
+ *         "detail": "Application with id 7 was not found", "instance": "/itehs_app_setup_rest/details/7",
+ *         "timestamp": "2026-12-15T10:15:30Z" }
+ *
+ * EXCEPTION TO STATUS MAP
+ *   MethodArgumentNotValidException (@Valid body)         -> 400 + fieldErrors
+ *   HandlerMethodValidationException (@Valid parameters)  -> 400 + fieldErrors
+ *   BadRequestException                                   -> 400 (+ fieldErrors when given)
+ *   MethodArgumentTypeMismatchException (?id=abc)         -> 400
+ *   ForbiddenException                                    -> 403
+ *   ResourceNotFoundException                             -> 404
+ *   ConflictException, DataIntegrityViolationException    -> 409
+ *   any other Exception                                   -> 500, logged with stack trace on the server
+ *
+ * HOW IT WORKS
+ *   - @RestControllerAdvice = a global @ControllerAdvice whose handler results are written as JSON.
+ *   - Each @ExceptionHandler method handles its exception type; Spring picks the most specific match.
+ *   - It extends ResponseEntityExceptionHandler, Spring's base class that already handles Spring MVC's
+ *     own exceptions (unsupported media type, missing parameter ...) in ProblemDetail format. Two of its
+ *     methods are overridden (@Override) to add the "fieldErrors" map the frontend shows under fields.
+ *   - problem(...) is public static so project-specific handlers can build the same format.
+ *
+ * SECURITY NOTES
+ *   - Stack traces, SQL and constraint names are never sent to the client; the 500 and 409 handlers
+ *     return fixed messages and log the details server-side only.
+ *   - 401/403 from Spring Security are NOT handled here (this keeps the package free of Spring Security).
+ *     A project that uses Spring Security adds its own @RestControllerAdvice with higher precedence
+ *     (@Order(Ordered.HIGHEST_PRECEDENCE)), for example kw.kng.itehs.exceptions.SecurityExceptionHandler;
+ *     otherwise the catch-all handler here would turn those errors into 500.
+ *
+ * PITFALL
+ *   Exceptions marked only with @ResponseStatus (AppException, EmailAlreadyExistException) are caught by
+ *   the catch-all handler and become 500. Use the exception types listed above instead.
+ */

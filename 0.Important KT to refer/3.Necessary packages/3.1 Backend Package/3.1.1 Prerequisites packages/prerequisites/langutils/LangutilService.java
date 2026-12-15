@@ -46,3 +46,34 @@ public class LangutilService {
         log.info("Language set to: {}", lang);
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   For SERVER-RENDERED pages (Thymeleaf / JSP): decides the page language from a "lang" request
+ *   parameter or the HTTP session, remembers it in the session, and adds to the Spring MVC Model:
+ *       urlWithArabic, urlWithEnglish   links to the same page with lang=ar / lang=en
+ *       currentLang                     the chosen language ("#" when none was chosen yet)
+ *
+ * HOW TO USE (in a @Controller that returns a view)
+ *       @GetMapping("/patients")
+ *       public String list(HttpServletRequest request, Model model) {
+ *           langutilService.configureLanguage(request, model);
+ *           return "patients/list";
+ *       }
+ *
+ * WHEN NOT TO USE
+ *   This project's backend is a stateless REST API (JWT tokens, no HTTP session) with a React frontend
+ *   that handles the language itself. request.getSession() CREATES a session, which a stateless API
+ *   should avoid; do not call this from @RestController classes.
+ *
+ * NOTES
+ *   - Constructor injection with @Autowired: since Spring 4.3 @Autowired is optional when a class has a
+ *     single constructor.
+ *   - The "lang" value comes from the user: only compare it with known values ("ar", "en"); never write
+ *     it unchecked into HTML or SQL.
+ */

@@ -64,3 +64,29 @@ public class StartupLogger {
         logger.info("#############################################################################################");
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Prints a final "Application Ready" banner with the application name, Java version, host name and
+ *   host IP once the application has COMPLETELY started.
+ *
+ * DIFFERENCE FROM THE CHECKERS
+ *   The checkers use @PostConstruct (they run while Spring is still starting). This class uses
+ *     @EventListener(ApplicationReadyEvent.class)
+ *   which Spring calls after everything is started, including the web server. So this banner is the
+ *   last thing printed and means "the application is ready to receive requests".
+ *
+ * WHEN IT RUNS
+ *   Only kng.prerequisites.startup.enabled=true is needed (the master switch); it has no own switch.
+ *
+ * HOW IT WORKS
+ *   InetAddress.getLocalHost() asks the operating system for this machine's name and IP. On some
+ *   servers name resolution fails; that is caught and logged as a warning so startup is never broken.
+ *   The banner says "startup diagnostics are not health guarantees": the application started, but that
+ *   does not prove every dependency (database, other services) will keep working.
+ */

@@ -129,3 +129,29 @@ public class NetworkInfoServiceImpl implements NetworkInfoService {
 		return builder.toString();
 	}
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of NetworkInfoService (Spring @Service bean). Collects host, OS, Java and network
+ *   adapter details using only the JDK (java.net), no extra libraries.
+ *
+ * HOW IT WORKS
+ *   - InetAddress.getLocalHost() returns this machine's name and primary IP address.
+ *     getCanonicalHostName() asks DNS for the fully qualified name and can be slow on badly configured
+ *     networks.
+ *   - NetworkInterface.getNetworkInterfaces() returns an Enumeration (an old Java iterator type);
+ *     Collections.list(...) converts it to a List so a for-each loop can be used.
+ *   - getHardwareAddress() returns the MAC address as bytes, or null (for example for loopback).
+ *     formatMacAddress() turns each byte into two hex digits: String.format("%02X", b & 0xFF).
+ *     The "& 0xFF" is needed because Java bytes are signed (-128..127); masking gives 0..255.
+ *   - Every IPv4 and IPv6 address of an adapter is collected with getInetAddresses().
+ *
+ * NOTES FOR DEVELOPERS
+ *   - "new ArrayList<NetworkInterfaceDto>()" could be written "new ArrayList<>()" (diamond operator).
+ *   - Results reflect the moment of the call; adapters can change (VPN connect / disconnect).
+ */

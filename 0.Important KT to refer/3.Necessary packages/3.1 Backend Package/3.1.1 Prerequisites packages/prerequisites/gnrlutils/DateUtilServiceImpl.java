@@ -71,3 +71,28 @@ public class DateUtilServiceImpl implements DateUtilService
 	
 
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of DateUtilService (Spring @Service bean).
+ *
+ * HOW IT WORKS
+ *   - rs.getDate / rs.getTimestamp return null for SQL NULL; the methods then return null instead of
+ *     failing, so callers must expect null.
+ *   - SQLException is a CHECKED exception (it must be caught or declared). It is wrapped in an
+ *     unchecked RuntimeException with the column name, so RowMapper lambdas stay simple and the error
+ *     message says which column failed.
+ *   - format(...) uses DateTimeFormatter.ofPattern(pattern); patterns are case-sensitive:
+ *     "dd/MM/yyyy" day/month/year, "MM" = month, "mm" = minutes, "yyyy" = year.
+ *   - isBeforeToday / isAfterToday compare with LocalDate.now(), which uses the JVM's default time zone
+ *     (see TimeZoneChecker). A null date returns false.
+ *
+ * NOTE FOR SENIORS
+ *   DateTimeFormatter is immutable and thread-safe; for a fixed pattern used very often, keep it in a
+ *   static final constant instead of calling ofPattern(...) on every call.
+ */

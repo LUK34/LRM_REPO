@@ -153,3 +153,30 @@ public class SystemInfoServiceImpl implements SystemInfoService {
 	}
 
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of SystemInfoService (Spring @Service bean): reads application settings, JVM facts,
+ *   heap usage and database connectivity at the moment of the call.
+ *
+ * HOW IT WORKS
+ *   - @Value("${server.port:UNKNOWN}") injects configuration with a default after the colon.
+ *   - ProcessHandle.current().pid() (Java 9+) gives the operating-system process id, useful to find
+ *     the process in Task Manager / ps / kill.
+ *   - ManagementFactory.getRuntimeMXBean().getUptime(): JVM uptime from the built-in JMX API.
+ *   - getDatabaseInfo():
+ *       * ObjectProvider<DataSource>.getIfUnique() finds the single DataSource without failing when
+ *         there is none or several.
+ *       * try-with-resources borrows one connection from the pool and ALWAYS returns it.
+ *       * On failure, a generic message is returned and the real exception is not exposed.
+ *
+ * NOTE FOR SENIORS
+ *   getDatabaseInfo() borrows a pooled connection on every call. That is cheap, but the endpoint should
+ *   not be polled at a high rate; for health monitoring use /actuator/health, which also checks the
+ *   database.
+ */

@@ -32,3 +32,23 @@ public class CollectionSafeUtilImpl implements CollectionSafeUtil
     }
 
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of CollectionSafeUtil (Spring @Service bean).
+ *
+ * IMPORTANT DETAIL
+ *   Collections.emptyList() / emptyMap() return shared IMMUTABLE objects. Reading them is fine, but
+ *       collections.safeList(null).add(x)
+ *   throws UnsupportedOperationException. If the caller needs to add elements, copy first:
+ *       List<String> editable = new ArrayList<>(collections.safeList(list));
+ *
+ * NOTE FOR SENIORS
+ *   The methods in this Impl have no @Override annotations (the other Impl classes have them). Adding
+ *   @Override is good practice: the compiler then reports an error if the interface method changes.
+ */

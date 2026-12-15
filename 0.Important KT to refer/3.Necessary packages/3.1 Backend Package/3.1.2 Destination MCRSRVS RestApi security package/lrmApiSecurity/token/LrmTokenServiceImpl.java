@@ -77,3 +77,38 @@ public class LrmTokenServiceImpl implements LrmTokenService {
     private record CachedToken(String token, String type, long expiresAtMs) {
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of LrmTokenService (a Spring @Service singleton shared by all threads).
+ *
+ * HOW IT WORKS
+ *   1. A cached token is "usable" while  now < expiry - 60 seconds  (REFRESH_BUFFER_MS). The minute of
+ *      margin makes sure a token does not expire while a request is on its way.
+ *   2. When there is no usable token, refreshToken() calls LrmAuthClient.authenticate() and stores a new
+ *      CachedToken(token, type, expiresAtMs), where expiresAtMs = now + expiresIn.
+ *   3. invalidateToken() sets the cache to null; the next call fetches a new token.
+ *
+ * THREAD SAFETY: DOUBLE-CHECKED LOCKING (for senior developers)
+ *   currentToken():
+ *     - First check WITHOUT a lock: if the volatile field holds a usable token, return it (fast path,
+ *       used by almost every call).
+ *     - Otherwise enter synchronized(this) and CHECK AGAIN: another thread may have renewed the token
+ *       while this thread was waiting for the lock. Only if it is still unusable do we log in.
+ *   Result: when 50 requests arrive with an expired token, only ONE login request goes to LRM_ITEHS.
+ *   Token, type and expiry live together in one immutable record, so a thread can never see the new
+ *   token with the old expiry (that could happen with three separate fields).
+ *
+ * PITFALLS
+ *   - expiresIn must be in MILLISECONDS (LRM_ITEHS sends milliseconds). A value <= 0 is rejected.
+ *   - If LRM_ITEHS issues tokens that live 60 seconds or less, every call is outside the refresh margin
+ *     and a new token is requested each time: keep itehs.security.api.token-expiration-ms well above
+ *     60000.
+ *   - The cache is per application instance and in memory only; each instance of the destination
+ *     application logs in by itself, which is expected.
+ */

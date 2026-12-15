@@ -256,3 +256,83 @@ public class LrmApiClient {
         return normalizedBaseUrl + (normalizedEndpoint.startsWith("/") ? normalizedEndpoint : "/" + normalizedEndpoint);
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   The ONLY class your own code needs to call. It sends HTTP requests to the LRM source REST API
+ *   (LRM_ITEHS) with a valid JWT attached, chooses the route (API gateway or a direct server), and
+ *   handles expired tokens and unavailable servers for you.
+ *
+ * THE PACKAGE IN ONE PICTURE (how the classes work together)
+ *   Your service code
+ *       -> LrmApiClient.get / post / put / delete("/itehs_app_setup_rest/list", ...)
+ *            -> LrmTokenService.getAuthorizationHeaderValue()   "Bearer eyJ..." (cached JWT)
+ *                 -> LrmAuthClient.authenticate()               only when no valid token is cached
+ *                      POST {route}/api/auth/token  {appName, username, password}
+ *            -> RestClient (LrmApiConfig)                       the actual HTTP call
+ *            -> LrmEndpointResolver                             remembers the direct server that worked
+ *   Route order: 1) API gateway (kng.lrm.api.gateway.*)  2) direct servers (kng.lrm.api.server.*)
+ *   All settings come from LrmApiProperties (prefix kng.lrm.api).
+ *
+ * HOW TO USE
+ *   Inject it like any Spring bean (constructor injection):
+ *       private final LrmApiClient lrmApi;
+ *
+ *       AppDto app            = lrmApi.get("/itehs_app_setup_rest/details/7", AppDto.class);
+ *       List<AppDto> apps     = lrmApi.get("/itehs_app_setup_rest/list",
+ *                                          new ParameterizedTypeReference<List<AppDto>>() {});
+ *       SavedDto saved        = lrmApi.post("/some_rest/save", requestDto, SavedDto.class);
+ *       lrmApi.delete("/some_rest/delete/7");
+ *   The endpoint is the path AFTER the base URL; a missing leading "/" is added for you.
+ *
+ *   Why ParameterizedTypeReference? Java erases generic types at runtime, so List<AppDto>.class does
+ *   not exist. The anonymous subclass "new ParameterizedTypeReference<List<AppDto>>() {}" keeps the full
+ *   type so Jackson can build a List of AppDto instead of a List of Maps.
+ *
+ * ROUTING RULES (the most important part of this class)
+ *   GET (read, safe to repeat):
+ *     1. Try the API gateway (when kng.lrm.api.gateway.enabled=true and a URL is set).
+ *     2. If the gateway cannot be reached, or answers 502 / 503 / 504, try the direct servers one by one
+ *        (last working server first, then server.prime, then server.fallbacks in order).
+ *     3. If every route fails: IllegalStateException("No direct LRM REST API server was available ...").
+ *   POST / PUT / DELETE (write, NOT safe to repeat):
+ *     - Sent ONCE: through the gateway when it is enabled, otherwise to one direct server.
+ *     - If that route fails, the request is NOT sent to another server. A timeout does not tell us
+ *       whether the source already saved the data; sending it again could create a duplicate record.
+ *       The caller receives an IllegalStateException and decides what to do (show an error, retry later).
+ *   401 Unauthorized (any method):
+ *     The cached token is dropped and the SAME call is repeated once with a new token. This is safe even
+ *     for writes, because a 401 means the source rejected the request before processing it.
+ *   Other errors are passed to the caller unchanged:
+ *     HttpClientErrorException (400, 403, 404, 409 ...) and HttpServerErrorException (500 ...).
+ *     A 500 is NOT failed over: it is an application error that another server would repeat.
+ *
+ * HOW IT WORKS (code walk-through)
+ *   - read(...) / write(...) receive the actual HTTP call as a Function<String, R> (a lambda that takes
+ *     the full URL). This lets the same routing logic serve GET, POST, PUT and DELETE.
+ *   - withUnauthorizedRetry(...) wraps every call with the one-time 401 retry.
+ *   - exchange(...) builds the request with RestClient: Accept JSON, Authorization header, JSON body
+ *     when there is one. responseType == null means "no body expected" (used by delete).
+ *   - buildUrl(...) joins base URL and endpoint with exactly one "/" between them.
+ *   - resolveDirectBaseUrl(): for a direct write with no known working server yet, it requests a token
+ *     once; authentication tries the servers in order and marks the first working one as active.
+ *
+ * ERRORS YOUR CODE SHOULD EXPECT
+ *   IllegalStateException       no route available / write failed part-way / nothing configured
+ *   HttpClientErrorException    4xx from the source, e.g. Forbidden (403) when a read-only client writes
+ *   HttpServerErrorException    5xx from the source that is not an availability problem
+ *
+ * NOTES FOR DEVELOPERS
+ *   - LRM_ITEHS issues READ-ONLY client tokens (role API_CLIENT): its write endpoints answer 403. The
+ *     post / put / delete methods exist for source applications that allow client writes.
+ *   - The gateway and every direct server must accept the same token, i.e. all LRM_ITEHS instances
+ *     must share the same JWT signing secret.
+ *   - Set logging.level.kw.kng.security.lrmApiSecurity=DEBUG to log the route taken by every call.
+ *   - @Qualifier(LrmApiConfig.REST_CLIENT) picks this package's own RestClient bean, so another
+ *     RestClient defined in the project is never used by mistake (and vice versa).
+ */

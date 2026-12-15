@@ -179,3 +179,52 @@ public class LrmApiProperties {
                 + ", appName=" + appName + ", username=" + username + "]";
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Holds every setting of this package, read from application.properties under the prefix
+ *   kng.lrm.api, and builds the base URLs for the gateway and the direct servers.
+ *
+ * HOW THE BINDING WORKS
+ *   @ConfigurationProperties(prefix = "kng.lrm.api") makes Spring copy matching properties into this
+ *   object through its setters. Property names are "relaxed": kng.lrm.api.connect-timeout fills the
+ *   field connectTimeout. Nested classes map nested names: kng.lrm.api.gateway.url -> gateway.url,
+ *   kng.lrm.api.server.fallbacks[0] -> server.fallbacks list element 0.
+ *   @Component registers it as a bean so other classes can inject it.
+ *
+ * PROPERTIES (see "DESTI properties added.txt" for a full example)
+ *   kng.lrm.api.app-name / username   client identity registered on LRM_ITEHS
+ *   kng.lrm.api.password              RAW client password (use the LRM_API_PASSWORD environment variable)
+ *   kng.lrm.api.auth-url              token endpoint, default /api/auth/token
+ *   kng.lrm.api.gateway.enabled       true / false (default true)
+ *   kng.lrm.api.gateway.url           e.g. http://10.201.49.120:8888
+ *   kng.lrm.api.gateway.route         gateway path prefix of LRM_ITEHS, e.g. itehs
+ *   kng.lrm.api.server.prime          preferred direct server, e.g. http://10.201.49.120:9094
+ *   kng.lrm.api.server.fallbacks[n]   further direct servers in priority order
+ *   kng.lrm.api.war                   context path on a direct server (empty for a Spring Boot jar)
+ *   kng.lrm.api.connect-timeout / read-timeout   milliseconds (defaults 5000 / 15000)
+ *
+ * HOW THE URLS ARE BUILT
+ *   Gateway : gateway.url + "/" + (gateway.route, or war when route is empty)
+ *             http://10.201.49.120:8888 + itehs        -> http://10.201.49.120:8888/itehs
+ *   Direct  : server url + "/" + war (nothing appended when war is empty)
+ *             http://10.201.49.120:9094 + (empty war)  -> http://10.201.49.120:9094
+ *   Token   : base URL + auth-url                      -> http://10.201.49.120:8888/itehs/api/auth/token
+ *   Extra or missing slashes in the properties are corrected by the normalize / trim helpers.
+ *   getGatewayBaseUrl() returns null when the gateway is disabled or has no URL; callers treat null as
+ *   "skip the gateway". getCandidateBaseUrls() uses a LinkedHashSet: keeps the configured order and
+ *   removes duplicates (for example the prime server repeated as a fallback).
+ *
+ * NOTES FOR DEVELOPERS
+ *   - Plain getters / setters instead of Lombok, so the package compiles in projects without Lombok.
+ *   - toString() is overridden to NEVER print the password (logging this object is safe).
+ *   - The host application must scan this package, for example:
+ *       @SpringBootApplication(scanBasePackages = {"kw.kng.bds", "kw.kng.security.lrmApiSecurity"})
+ *   - The password is the RAW value. The BCrypt HASH of it belongs only on LRM_ITEHS
+ *     (itehs.security.api.clients.<name>.password-hash); a hash here always fails with 401.
+ */

@@ -67,3 +67,27 @@ public class LrmEndpointResolverImpl implements LrmEndpointResolver {
         activeBaseUrl = null;
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Implementation of LrmEndpointResolver (a Spring @Service singleton, shared by all threads).
+ *
+ * HOW IT WORKS
+ *   - The active server is kept in memory only (field activeBaseUrl). After a restart the order starts
+ *     again from server.prime.
+ *   - getCandidateBaseUrls() puts the active server first, followed by the other configured servers.
+ *
+ * THREAD SAFETY (for senior developers)
+ *   Many HTTP request threads use this one object at the same time.
+ *   - "volatile" guarantees that a value written by one thread is immediately visible to the others,
+ *     so reads (getActiveBaseUrl, getCandidateBaseUrls) need no lock.
+ *   - "synchronized" on markActive / invalidate makes each check-then-change step atomic, so a thread
+ *     cannot clear a server that another thread has just marked active between the check and the write.
+ *   - getCandidateBaseUrls() copies the field into a local variable "active" first, so the method works
+ *     with one consistent value even if another thread changes the field meanwhile.
+ */

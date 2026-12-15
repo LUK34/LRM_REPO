@@ -129,3 +129,48 @@ public class LrmAuthClient {
         return valid ? body : null;
     }
 }
+
+
+/*
+ * ====================================================================================================
+ * ABOUT THIS FILE
+ * ====================================================================================================
+ *
+ * PURPOSE
+ *   Logs in to the LRM source application as an API CLIENT and returns the JWT it issues.
+ *   Sends POST {route}/api/auth/token with the JSON body {"appName","username","password"} and expects
+ *   {"token","tokenType","expiresIn","appName"} back.
+ *
+ * WHO CALLS IT
+ *   Only LrmTokenServiceImpl, and only when there is no valid cached token. Your own code should use
+ *   LrmApiClient and never call this class directly.
+ *
+ * ROUTE ORDER
+ *   1. API gateway (if enabled and configured).
+ *        - 401 / 403 / any 4xx: the credentials are wrong; the error is thrown at once. Trying another
+ *          server with the same wrong password would fail again and could trigger account lockouts.
+ *        - Connection failure or 502 / 503 / 504: the gateway is down; continue with step 2.
+ *        - Other 5xx: thrown (a real error on the source, not an availability problem).
+ *   2. Direct servers in priority order (last working server first).
+ *        - 401 / 403: credentials refused, thrown at once.
+ *        - Other 4xx, any 5xx, connection failure: log a warning and try the next server.
+ *        - The server that succeeds is remembered with endpointResolver.markActive(...).
+ *   3. Nothing worked: IllegalStateException("No available LRM REST API server was found.") with the
+ *      last error attached as the cause (visible in the stack trace).
+ *
+ * HOW IT WORKS
+ *   requestToken(...) uses RestClient: post().uri().contentType().body().retrieve().toEntity(...).
+ *   retrieve() throws HttpClientErrorException for 4xx and HttpServerErrorException for 5xx, so the
+ *   catch blocks above see the status. A 2xx answer without a token is treated as invalid (null).
+ *
+ * COMMON PROBLEMS
+ *   401 at startup / first call:
+ *     - kng.lrm.api.password must be the RAW password, never the BCrypt hash.
+ *     - kng.lrm.api.app-name / username must match a client configured on LRM_ITEHS
+ *       (itehs.security.api.clients.<name>.*), and that client must be enabled.
+ *   404 on the token URL: check kng.lrm.api.auth-url, gateway.route and war.
+ *
+ * SECURITY NOTE
+ *   The password is sent in the request body; use HTTPS URLs outside a trusted internal network.
+ *   The log lines never print the password or the token.
+ */

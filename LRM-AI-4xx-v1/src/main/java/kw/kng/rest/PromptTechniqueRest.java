@@ -26,6 +26,7 @@ import java.util.Map;
 
 * */
 
+														/* CODE 2 */
 @RestController
 @RequestMapping("/prompting")
 public class PromptTechniqueRest 
